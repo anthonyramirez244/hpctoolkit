@@ -587,7 +587,10 @@ dump_file_info(const char *filename, DiscoverFnTy fn_discovery)
   }
 #endif
 
-  if (syms->getObjectType() != obj_Unknown) {
+  // getObjectType()/obj_Unknown enum was removed from SymtabAPI; the
+  // bool accessors below cover the same classifiable object types --
+  // "unknown" is simply none of them being true.
+  if (syms->isExecutable() || syms->isSharedLibrary() || syms->isUnlinkedObjectFile()) {
     int dwarf_fd = open(filename, O_RDONLY);
 
     if (dwarf_fd < 0) {
