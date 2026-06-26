@@ -152,7 +152,7 @@ x86ISAXed::getInsnDesc(MachInsn* mi, ushort GCC_ATTR_UNUSED opIndex,
       // unconditional jump
    case XED_ICLASS_JMP:      case XED_ICLASS_JMP_FAR:
       vals = xed_decoded_inst_operands(xptr);
-      offset = xed_operand_values_get_branch_displacement_int32(vals);
+      offset = (int) xed_operand_values_get_branch_displacement_int64(vals);
       if (offset != 0) {
          d.set(ISA::InsnDesc::BR_UN_COND_REL);
       } else {
@@ -176,7 +176,7 @@ x86ISAXed::getInsnDesc(MachInsn* mi, ushort GCC_ATTR_UNUSED opIndex,
     case XED_ICLASS_JRCXZ:      case XED_ICLASS_JS:
     case XED_ICLASS_JZ:
       vals = xed_decoded_inst_operands(xptr);
-      offset = xed_operand_values_get_branch_displacement_int32(vals);
+      offset = (int) xed_operand_values_get_branch_displacement_int64(vals);
       if (offset != 0) {
          d.set(ISA::InsnDesc::INT_BR_COND_REL);
       } else {
@@ -187,7 +187,7 @@ x86ISAXed::getInsnDesc(MachInsn* mi, ushort GCC_ATTR_UNUSED opIndex,
     case XED_ICLASS_CALL_FAR:
     case XED_ICLASS_CALL_NEAR:
       vals = xed_decoded_inst_operands(xptr);
-      offset = xed_operand_values_get_branch_displacement_int32(vals);
+      offset = (int) xed_operand_values_get_branch_displacement_int64(vals);
       if (offset != 0) {
          d.set(ISA::InsnDesc::SUBR_REL);
       } else {
@@ -224,7 +224,7 @@ x86ISAXed::getInsnTargetVMA(MachInsn* mi, VMA vma, ushort GCC_ATTR_UNUSED opInde
 
   if (xptr != NULL) {
     xed_operand_values_t *vals = xed_decoded_inst_operands(xptr);
-    int offset = xed_operand_values_get_branch_displacement_int32(vals);
+    int offset = (int) xed_operand_values_get_branch_displacement_int64(vals);
 
     int len = xed_decoded_inst_get_length(xptr);
     char* insn_end = (char*)mi + len;

@@ -517,7 +517,10 @@ static void *
 get_branch_target(char *ins, xed_decoded_inst_t *xptr, 
 		  xed_operand_values_t *vals)
 {
-  int offset = xed_operand_values_get_branch_displacement_int32(vals);
+  // _int32 variant was removed; xed now always returns a widened int64
+  // (x86 branch displacements are inherently <=32 bits, so this narrowing
+  // is safe and not a behavior change).
+  int offset = (int) xed_operand_values_get_branch_displacement_int64(vals);
   char* insn_end = ins + xed_decoded_inst_get_length(xptr);
   void* target = (void*)(insn_end + offset);
 
