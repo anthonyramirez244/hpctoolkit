@@ -4,6 +4,7 @@
 #include <Graph.h>
 #include <Instruction.h>
 #include <slicing.h>
+#include <dyn_regs.h>
 
 #include <boost/lexical_cast.hpp>
 #include <boost/property_tree/json_parser.hpp>

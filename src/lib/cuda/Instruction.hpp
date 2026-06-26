@@ -186,8 +186,9 @@ struct Instruction {
               if (pos != std::string::npos) {
                 auto end_pos = pos + 3;
                 size_t len = 0;
-                while (end_pos != std::string::npos) {
-                  if (!std::isdigit(s[end_pos])) {
+                while (end_pos < s.size()) {
+                  char c = s[end_pos];
+                  if (!std::isalnum((unsigned char)c) && c != '_') {
                     break;
                   }
                   ++len;

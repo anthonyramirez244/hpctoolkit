@@ -4,6 +4,7 @@
 #include <Operand.h>
 #include <Operation_impl.h>
 #include <Register.h>
+#include <dyn_regs.h>
 
 namespace Dyninst {
 namespace ParseAPI {
@@ -31,7 +32,9 @@ void CudaBlock::getInsns(Insns &insns) const {
 
     // TODO(Keren): sm_60-> size 8
     // It does not matter now because hpcstruct explicitly set length of instructions
-    InstructionAPI::Instruction instruction(op, 16, NULL, Arch_cuda);
+    // Pass zero bytes instead of NULL -- dyninst's copyRaw has no NULL guard.
+    static const unsigned char zero_bytes[16] = {0};
+    InstructionAPI::Instruction instruction(op, 16, zero_bytes, Arch_cuda);
 
     // Instruction predicate flags
     int pred = inst->inst_stat->predicate;
