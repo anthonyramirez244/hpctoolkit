@@ -61,7 +61,7 @@
 
 enum {
   GPU_INST_STALL_ANY                   = 0
-} gpu_inst_stall_all_t;
+};
 
 //--------------------------------------------------------------------------
 // indexed metrics
