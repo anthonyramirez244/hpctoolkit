@@ -87,6 +87,10 @@ namespace Prof {
 
 namespace Metric {
 
+// Unqualified "epsilon" was previously a global macro defined in
+// Metric-AExpr.hpp; it collided with std::numeric_limits<T>::epsilon() in
+// headers pulled in later by callers. Scoped here instead, used below.
+static const double epsilon = 0.000001;
 
 // ----------------------------------------------------------------------
 // class AExpr

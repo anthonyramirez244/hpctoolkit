@@ -934,6 +934,9 @@ public:
     return z;
   }
 
+#undef epsilon // unqualified macro; must not leak into later headers
+                // (e.g. std::numeric_limits<T>::epsilon() in <limits>)
+                // pulled in by files that include this header
 
   // ------------------------------------------------------------
   // Metric::IDBExpr: exported formulas for Flat and Callers view
