@@ -238,15 +238,18 @@ get_libdwarf_functions(void)
 
   // step 3 -- dlsym() and check that the functions exist
   if (! dlsym_done) {
-    real_dwarf_init = (dwarf_init_fcn_t *) dlsym(libdwarf_handle, "dwarf_init");
+    // dwarf_init was renamed dwarf_init_b in newer libdwarf (same signature).
+    real_dwarf_init = (dwarf_init_fcn_t *) dlsym(libdwarf_handle, "dwarf_init_b");
     real_dwarf_finish = (dwarf_finish_fcn_t *) dlsym(libdwarf_handle, "dwarf_finish");
     real_dwarf_dealloc = (dwarf_dealloc_fcn_t *) dlsym(libdwarf_handle, "dwarf_dealloc");
     real_dwarf_get_fde_list_eh = (dwarf_get_fde_list_eh_fcn_t *)
 	dlsym(libdwarf_handle, "dwarf_get_fde_list_eh");
     real_dwarf_get_fde_range = (dwarf_get_fde_range_fcn_t *)
 	dlsym(libdwarf_handle, "dwarf_get_fde_range");
+    // dwarf_fde_cie_list_dealloc was renamed dwarf_dealloc_fde_cie_list in
+    // newer libdwarf (same signature, word order swapped in the name).
     real_dwarf_fde_cie_list_dealloc = (dwarf_fde_cie_list_dealloc_fcn_t *)
-	dlsym(libdwarf_handle, "dwarf_fde_cie_list_dealloc");
+	dlsym(libdwarf_handle, "dwarf_dealloc_fde_cie_list");
 
     if (real_dwarf_init == NULL
 	|| real_dwarf_finish == NULL
@@ -326,7 +329,10 @@ dwarf_frame_info_help(int fd, AddrSet & addrSet)
   Dwarf_Error err;
   int ret;
 
-  ret = DWARF_INIT (fd, DW_DLC_READ, NULL, NULL, &dbg, &err);
+  // DW_DLC_READ (an open-mode flag) doesn't exist in newer libdwarf; this
+  // parameter slot was repurposed for DWARF5 split-dwarf group selection.
+  // DW_GROUPNUMBER_ANY means "read normally" -- the old DW_DLC_READ behavior.
+  ret = DWARF_INIT (fd, DW_GROUPNUMBER_ANY, NULL, NULL, &dbg, &err);
   if (ret == DW_DLV_ERROR) { DWARF_DEALLOC (dbg, err, DW_DLA_ERROR); }
 
   if (ret != DW_DLV_OK) {
