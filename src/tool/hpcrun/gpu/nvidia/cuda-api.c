@@ -193,7 +193,13 @@ cuda_bind
 {
 #ifndef HPCRUN_STATIC_LINK
   // dynamic libraries only availabile in non-static case
-  CHK_DLOPEN(cuda, "libcuda.so", RTLD_NOW | RTLD_GLOBAL);
+  // Use the versioned soname, not the unversioned dev-symlink: on systems
+  // with more than one libcuda.so provider (e.g. WSL2, which has both a
+  // real-but-nonfunctional-here bare-metal driver .so and the actual
+  // paravirtualized GPU bridge under /usr/lib/wsl/lib), only the
+  // versioned name resolves through ld.so.cache to the one that actually
+  // works -- the same one real CUDA binaries link against.
+  CHK_DLOPEN(cuda, "libcuda.so.1", RTLD_NOW | RTLD_GLOBAL);
 
   CHK_DLSYM(cuda, cuDeviceGetAttribute);
   CHK_DLSYM(cuda, cuCtxGetCurrent);
