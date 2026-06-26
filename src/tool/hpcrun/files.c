@@ -183,7 +183,9 @@ static int log_rename_ret = 0;
 
 static int vdso_written = 0; // for coordination across fork
 
-char vdso_hash_str[HASH_LENGTH * 2];
+// +1: sprintf's final write null-terminates, and vdso_hash_str is also
+// used as a strcat source below, which requires proper termination.
+char vdso_hash_str[HASH_LENGTH * 2 + 1];
 //***************************************************************
 // private operations
 //***************************************************************
