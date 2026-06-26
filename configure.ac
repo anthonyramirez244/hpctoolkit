@@ -2112,6 +2112,15 @@ case "$BINUTILS" in
 	break
       fi
     done
+
+    # Newer binutils builds libbfd.a with SFrame stack-trace metadata
+    # support (sframe_* symbols), which requires linking libsframe.
+    for lib in $multilib_path ; do
+      if test -f "${BINUTILS}/${lib}/libsframe.so" || test -f "${BINUTILS}/${lib}/libsframe.a" ; then
+        BINUTILS_LIBS="${BINUTILS_LIBS} -L${BINUTILS}/${lib} -lsframe"
+	break
+      fi
+    done
     num_pkgs=`expr 1 + $num_pkgs`
     ;;
   no )
@@ -2134,6 +2143,18 @@ AC_MSG_NOTICE([binutils libs: $binlibs])
 # enabled).  But we could test for this.
 
 BINUTILS_LIBS="${BINUTILS_LIBS} -ldl"
+
+# Newer binutils builds libbfd.a with zstd-compressed debug section
+# support, which pulls in an unresolved ZSTD_compress reference that
+# must be satisfied explicitly when statically linking libbfd.a.
+if test "$with_spack" != no && find_spack_pkg zstd ; then
+  for lib in $multilib_path ; do
+    if test -f "${spack_ans}/${lib}/libzstd.so" || test -f "${spack_ans}/${lib}/libzstd.a" ; then
+      BINUTILS_LIBS="${BINUTILS_LIBS} -L${spack_ans}/${lib} -lzstd"
+      break
+    fi
+  done
+fi
 
 AC_SUBST([BINUTILS_IFLAGS])
 AC_SUBST([BINUTILS_LIBS])
@@ -2353,7 +2374,16 @@ case "${DYNINST}" in
       AC_MSG_ERROR([invalid dyninst directory: $DYNINST])
     fi
     DYNINST_LFLAGS="-L${DYNINST_LIB_DIR} -lparseAPI -linstructionAPI -lsymtabAPI"
-    DYNINST_LFLAGS="${DYNINST_LFLAGS} -ldynDwarf -ldynElf -lcommon"
+    # dynDwarf/dynElf were merged into the other dyninst libs in newer
+    # releases and are no longer shipped as separate .so files; only
+    # link them if they actually exist.
+    if test -f "${DYNINST_LIB_DIR}/libdynDwarf.so" ; then
+      DYNINST_LFLAGS="${DYNINST_LFLAGS} -ldynDwarf"
+    fi
+    if test -f "${DYNINST_LIB_DIR}/libdynElf.so" ; then
+      DYNINST_LFLAGS="${DYNINST_LFLAGS} -ldynElf"
+    fi
+    DYNINST_LFLAGS="${DYNINST_LFLAGS} -lcommon"
     num_pkgs=`expr 1 + $num_pkgs`
     ;;
   no )
