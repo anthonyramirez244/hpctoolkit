@@ -116,11 +116,13 @@ KernelStats GPUAdvisor::readKernelStats(int mpi_rank, int thread_id) {
   auto time = _gpu_kernel->metric(metric_index_time);
   auto count = _gpu_kernel->metric(metric_index_count);
 
-  blocks /= count;
-  block_threads /= count;
-  block_smem /= count;
-  thread_regs /= count;
-  warps /= count;
+  if (count != 0) {
+    blocks /= count;
+    block_threads /= count;
+    block_smem /= count;
+    thread_regs /= count;
+    warps /= count;
+  }
 
   samples_total = samples_total - samples_dropped;
   samples_expected *= sample_frequency;

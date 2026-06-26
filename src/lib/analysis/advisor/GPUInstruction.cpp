@@ -129,15 +129,23 @@ static void gatherStmts(const Prof::LoadMap::LMId_t lm_id, int inst_pc_front, in
       }
 
       // Use the first pc as the gpu_kernel node
+      bool is_kernel = false;
       for (auto index : gpu_kernel_index) {
         if (n_dyn->demandMetric(index) != 0) {
           gpu_kernels.insert(n_dyn);
+          is_kernel = true;
           break;
         }
       }
 
       if (DEBUG_CALLPATH_CUDAINSTRUCTION) {
-        std::cout << "Find CCT node vma: 0x" << std::hex << n_lm_ip << std::dec << std::endl;
+        std::cout << "Find CCT node lm=" << n_lm_id << " vma: 0x" << std::hex << n_lm_ip << std::dec
+                  << " is_kernel=" << is_kernel;
+        for (size_t i = 0; i < gpu_kernel_index.size() && i < 3; ++i) {
+          double v = n_dyn->demandMetric(gpu_kernel_index[i]);
+          if (v != 0) std::cout << " gker[" << i << "]=" << v;
+        }
+        std::cout << std::endl;
       }
 
       vma_stmts.emplace_back(n_lm_ip, n);
@@ -152,7 +160,10 @@ static void associateInstStmts(const std::vector<VMAStmt> &vma_stmts,
                                const std::vector<CudaParse::InstructionStat *> &inst_stats,
                                MetricNameProfMap &metric_name_prof_map) {
   size_t cur_stmt_index = 0;
-  auto issue_metric_ids = metric_name_prof_map.metric_ids(GPU_INST_METRIC_NAME ":STL_NONE");
+  // BFS (and many memory-bound kernels) have 0 STL_NONE samples because every
+  // PC sample catches a stalled warp. Use STL_ANY as the instruction weight
+  // proxy so memory-bound kernels still generate advice.
+  auto issue_metric_ids = metric_name_prof_map.metric_ids(GPU_INST_METRIC_NAME ":STL_ANY");
 
   // Lay metrics over prof tree O(n)
   for (auto *inst_stat : inst_stats) {
@@ -181,6 +192,13 @@ static void associateInstStmts(const std::vector<VMAStmt> &vma_stmts,
         std::cout << "Inclusive and exclusive metrics not match: " << inst_stat->op << std::endl;
       }
       continue;
+    }
+    if (DEBUG_CALLPATH_CUDAINSTRUCTION && (cur_vma == 0x1e00 || cur_vma == 0x1e10)) {
+      std::cout << "DEBUG vma=0x" << std::hex << cur_vma << " issue_metric_ids.size()=" << std::dec << issue_metric_ids.size() << std::endl;
+      for (size_t i = 0; i < issue_metric_ids.size(); ++i) {
+        double v = node->demandMetric(issue_metric_ids[i]);
+        std::cout << "  issue_metric_ids[" << i << "]=" << issue_metric_ids[i] << " name=" << metric_name_prof_map.name(issue_metric_ids[i]) << " value=" << v << std::endl;
+      }
     }
     for (size_t i = 0; i < issue_metric_ids.size(); ++i) {
       double sum_insts_f = node->demandMetric(issue_metric_ids[i]);
@@ -264,7 +282,10 @@ std::vector<GPUAdvisor::AdviceTuple> overlayGPUInstructionsMain(
     // Step 4: Gather all CCT nodes with lm_id and find GPU roots
     std::vector<VMAStmt> vma_stmts;
     std::set<Prof::CCT::ADynNode *> gpu_kernels;
-    std::vector<int> gpu_kernel_index = metric_name_prof_map.metric_ids(GPU_KERNEL_METRIC_NAME);
+    // GKER (sec) is attributed to func_ph's parent node (libhpcrun) rather than
+    // to cubin instruction nodes, so it is always 0 inside gatherStmts' lm_id
+    // filter. Use GINS instead -- PC samples land directly at instruction nodes.
+    std::vector<int> gpu_kernel_index = metric_name_prof_map.metric_ids(GPU_INST_METRIC_NAME);
     auto *prof_root = prof.cct()->root();
     gatherStmts(lm_id, inst_stats.front()->pc, inst_stats.back()->pc, prof_root, vma_stmts,
                 gpu_kernel_index, gpu_kernels);
