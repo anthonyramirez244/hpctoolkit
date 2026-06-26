@@ -8,7 +8,7 @@
 namespace Dyninst {
 namespace ParseAPI {
 
-class PARSER_EXPORT CudaBlock : public Block {
+class DYNINST_EXPORT CudaBlock : public Block {
  public:
   CudaBlock(CodeObject *o, CodeRegion *r, CudaParse::Block *block);
 

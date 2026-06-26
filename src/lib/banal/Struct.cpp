@@ -509,15 +509,13 @@ getStatement(StatementVector & svec, Offset vma, SymtabAPI::Function * sym_func)
   }
 
   // else look for other modules
+  // (newer Dyninst maps an offset to at most one Module; the old API
+  // returned a set because that wasn't always true historically)
   if (svec.empty()) {
-    set <Module *> modSet;
-    the_symtab->findModuleByOffset(modSet, vma);
+    Module * mod = the_symtab->findModuleByOffset(vma);
 
-    for (auto mit = modSet.begin(); mit != modSet.end(); ++mit) {
-      (*mit)->getSourceLines(svec, vma + cubin_size);
-      if (! svec.empty()) {
-        break;
-      }
+    if (mod != NULL) {
+      mod->getSourceLines(svec, vma + cubin_size);
     }
   }
 

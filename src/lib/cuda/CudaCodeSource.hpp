@@ -9,7 +9,7 @@
 
 namespace Dyninst {
 namespace ParseAPI {
-class PARSER_EXPORT CudaCodeSource : public /*Symtab */ CodeSource {
+class DYNINST_EXPORT CudaCodeSource : public /*Symtab */ CodeSource {
  public:
   CudaCodeSource(std::vector<CudaParse::Function*>& functions, Dyninst::SymtabAPI::Symtab* s);
   ~CudaCodeSource() {}
