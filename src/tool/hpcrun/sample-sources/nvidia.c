@@ -461,11 +461,16 @@ METHOD_FN(process_event_list, int lush_metrics)
   TMSG(CUDA, "Device buffer size %d", device_buffer_size);
   TMSG(CUDA, "Device semaphore size %d", device_semaphore_size);
 
-  cupti_device_buffer_config(device_buffer_size, device_semaphore_size);
-
   // Register cupti callbacks
   cupti_init();
   cupti_callbacks_subscribe();
+
+  // cuptiActivitySetAttribute (inside cupti_device_buffer_config) requires
+  // CUPTI to already be initialized via cuptiSubscribe on this CUPTI
+  // version (CUDA 12 / CUPTI_API_VERSION 18); calling it before subscribing
+  // fails with CUPTI_ERROR_NOT_INITIALIZED.
+  cupti_device_buffer_config(device_buffer_size, device_semaphore_size);
+
   cupti_start();
 
   // Register shutdown functions to write trace files
